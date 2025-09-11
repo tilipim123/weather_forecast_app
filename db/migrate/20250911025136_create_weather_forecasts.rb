@@ -21,6 +21,6 @@ class CreateWeatherForecasts < ActiveRecord::Migration[7.2]
 
     add_index :weather_forecasts, :zipcode
     add_index :weather_forecasts, :cached_at
-    add_index :weather_forecasts, [:zipcode, :country_code], unique: true
+    add_index :weather_forecasts, [ :zipcode, :country_code ], unique: true
   end
 end

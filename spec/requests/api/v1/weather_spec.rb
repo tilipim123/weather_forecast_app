@@ -14,15 +14,15 @@ RSpec.describe 'Weather API', type: :request do
             properties: {
               query: { type: :string, example: '10001' }
             },
-            required: ['query']
+            required: [ 'query' ]
           }
         },
-        required: ['search']
+        required: [ 'search' ]
       }
 
       response '200', 'Weather data found' do
         let(:search_params) { { search: { query: '10001' } } }
-        
+
         schema type: :object,
           properties: {
             success: { type: :boolean },
@@ -88,7 +88,7 @@ RSpec.describe 'Weather API', type: :request do
 
       response '404', 'Location not found' do
         let(:search_params) { { search: { query: 'invalid' } } }
-        
+
         before do
           ENV['OPENWEATHER_API_KEY'] = 'test_key'
           allow_any_instance_of(WeatherService).to receive(:fetch_weather_by_query)
@@ -109,7 +109,7 @@ RSpec.describe 'Weather API', type: :request do
 
       response '200', 'Weather data found' do
         let(:zipcode) { '10001' }
-        
+
         before do
           ENV['OPENWEATHER_API_KEY'] = 'test_key'
           allow_any_instance_of(WeatherService).to receive(:fetch_weather_by_zipcode)

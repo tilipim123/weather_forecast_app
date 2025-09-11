@@ -3,14 +3,14 @@ class WeatherForecast < ApplicationRecord
   validates :current_temp, presence: true
   validates :cached_at, presence: true
 
-  scope :recent, -> { where('cached_at > ?', cache_duration.minutes.ago) }
+  scope :recent, -> { where("cached_at > ?", cache_duration.minutes.ago) }
   scope :by_zipcode, ->(zipcode) { where(zipcode: zipcode) }
 
   def self.cache_duration
-    ENV.fetch('WEATHER_CACHE_DURATION_MINUTES', 30).to_i
+    ENV.fetch("WEATHER_CACHE_DURATION_MINUTES", 30).to_i
   end
 
-  def self.find_cached(zipcode, country_code = 'US')
+  def self.find_cached(zipcode, country_code = "US")
     recent.by_zipcode(zipcode).where(country_code: country_code).first
   end
 
