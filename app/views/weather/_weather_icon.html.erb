@@ -1,0 +1,23 @@
+<div class="weather-icon-container" style="font-size: 4rem;">
+  <% 
+    icon_class = case condition&.downcase
+    when 'clear'
+      'fas fa-sun text-warning'
+    when 'clouds'
+      'fas fa-cloud text-secondary'
+    when 'rain'
+      'fas fa-cloud-rain text-primary'
+    when 'drizzle'
+      'fas fa-cloud-drizzle text-info'
+    when 'thunderstorm'
+      'fas fa-bolt text-warning'
+    when 'snow'
+      'fas fa-snowflake text-light'
+    when 'mist', 'smoke', 'haze', 'dust', 'fog', 'sand', 'ash', 'squall', 'tornado'
+      'fas fa-smog text-muted'
+    else
+      'fas fa-question-circle text-muted'
+    end
+  %>
+  <i class="<%= icon_class %>"></i>
+</div>

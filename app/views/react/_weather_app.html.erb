@@ -1,0 +1,564 @@
+// Weather API Service
+class WeatherAPI {
+  constructor(baseURL = '/api/v1') {
+    this.baseURL = baseURL;
+    this.axios = axios.create({
+      baseURL: this.baseURL,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+      }
+    });
+  }
+
+  async searchWeather(query) {
+    const response = await this.axios.post('/weather/search', { search: { query } });
+    return response.data;
+  }
+
+  async getWeatherByZipcode(zipcode, countryCode = 'US') {
+    const response = await this.axios.get(`/weather/zipcode/${zipcode}`, {
+      params: { country_code: countryCode }
+    });
+    return response.data;
+  }
+
+  async getWeatherByAddress(address) {
+    const response = await this.axios.post('/weather/by_address', { search: { address } });
+    return response.data;
+  }
+
+  async getRecentSearches() {
+    const response = await this.axios.get('/weather/recent');
+    return response.data;
+  }
+
+  async getConfiguration() {
+    const response = await this.axios.get('/weather/configuration');
+    return response.data;
+  }
+}
+
+// Weather Icon Component
+const WeatherIcon = ({ condition, size = '4rem', animated = false }) => {
+  const getIconClass = (condition) => {
+    switch (condition?.toLowerCase()) {
+      case 'clear': return 'fas fa-sun text-warning';
+      case 'clouds': return 'fas fa-cloud text-secondary';
+      case 'rain': return 'fas fa-cloud-rain text-primary';
+      case 'drizzle': return 'fas fa-cloud-drizzle text-info';
+      case 'thunderstorm': return 'fas fa-bolt text-warning';
+      case 'snow': return 'fas fa-snowflake text-light';
+      case 'mist':
+      case 'smoke':
+      case 'haze':
+      case 'dust':
+      case 'fog':
+      case 'sand':
+      case 'ash':
+      case 'squall':
+      case 'tornado': return 'fas fa-smog text-muted';
+      default: return 'fas fa-question-circle text-muted';
+    }
+  };
+
+  const getWeatherAnimation = (condition) => {
+    switch (condition?.toLowerCase()) {
+      case 'clear': return 'animate-pulse';
+      case 'rain': return 'animate-bounce';
+      case 'thunderstorm': return 'animate-pulse';
+      default: return '';
+    }
+  };
+
+  return (
+    <div className={`weather-icon-enhanced ${animated ? getWeatherAnimation(condition) : ''}`} style={{ fontSize: size }}>
+      <i className={getIconClass(condition)}></i>
+    </div>
+  );
+};
+
+// Loading Component with Animation
+const LoadingSpinner = ({ message = "Loading weather data..." }) => (
+  <div className="text-center animate-fade-scale">
+    <div className="d-flex justify-content-center align-items-center mb-3">
+      <div className="loading-spinner"></div>
+    </div>
+    <p className="text-white text-shadow mb-0">{message}</p>
+  </div>
+);
+
+// Enhanced Error Alert Component
+const ErrorAlert = ({ error, onDismiss }) => (
+  <div className="alert alert-modern alert-danger-modern alert-dismissible fade show animate-slide-up" role="alert">
+    <div className="d-flex align-items-center">
+      <i className="fas fa-exclamation-triangle me-3" style={{ fontSize: '1.5rem' }}></i>
+      <div className="flex-grow-1">
+        <strong>Oops! Something went wrong</strong>
+        <div className="mt-1">{error}</div>
+      </div>
+    </div>
+    {onDismiss && (
+      <button type="button" className="btn-close" onClick={onDismiss}></button>
+    )}
+  </div>
+);
+
+// Enhanced Success Alert Component
+const SuccessAlert = ({ message, onDismiss }) => (
+  <div className="alert alert-modern alert-success-modern alert-dismissible fade show animate-slide-up" role="alert">
+    <div className="d-flex align-items-center">
+      <i className="fas fa-check-circle me-3" style={{ fontSize: '1.5rem' }}></i>
+      <div className="flex-grow-1">
+        <strong>Success!</strong>
+        <div className="mt-1">{message}</div>
+      </div>
+    </div>
+    {onDismiss && (
+      <button type="button" className="btn-close" onClick={onDismiss}></button>
+    )}
+  </div>
+);
+
+// Enhanced Cache Badge Component
+const CacheBadge = ({ fromCache }) => (
+  <span className={`badge badge-modern ${fromCache ? 'bg-info' : 'bg-success'} ms-2`}>
+    <i className={`fas ${fromCache ? 'fa-clock' : 'fa-refresh'} me-1`}></i>
+    {fromCache ? 'From Cache' : 'Live Data'}
+  </span>
+);
+
+// Enhanced Weather Display Component
+const WeatherDisplay = ({ weatherData, query, fromCache }) => {
+  if (!weatherData) return null;
+
+  const { location, weather, cache } = weatherData;
+
+  return (
+    <div className="card glass-card shadow-lg border-0 mb-4 animate-slide-up">
+      <div className="card-header text-white text-center py-4" style={{ 
+        background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.9) 100%)',
+        backdropFilter: 'blur(20px)'
+      }}>
+        <h2 className="mb-3 hero-title">
+          <i className="fas fa-map-marker-alt me-3"></i>
+          {location.address}
+          <CacheBadge fromCache={fromCache} />
+        </h2>
+        <p className="mb-0 text-white-75">
+          <i className="fas fa-search me-2"></i>
+          Searched for: <em>"{query}"</em>
+        </p>
+      </div>
+      
+      <div className="card-body">
+        <div className="row align-items-center mb-4">
+          <div className="col-md-6 text-center">
+            <div className="display-1 temperature-display mb-3">
+              {weather.current_temperature.celsius}°C
+            </div>
+            <div className="fs-4 text-muted mb-3">
+              {weather.current_temperature.fahrenheit}°F
+            </div>
+            <div className="fs-5 text-capitalize text-primary fw-semibold">
+              <i className="fas fa-eye me-2"></i>
+              {weather.description}
+            </div>
+          </div>
+          
+          <div className="col-md-6">
+            <div className="text-center mb-4">
+              <WeatherIcon condition={weather.condition} animated={true} />
+            </div>
+            
+            <div className="row g-3 text-center">
+              <div className="col-6">
+                <div className="card glass-card h-100">
+                  <div className="card-body py-3">
+                    <i className="fas fa-temperature-high text-danger mb-2" style={{ fontSize: '1.5rem' }}></i>
+                    <div className="fw-bold text-danger mb-2">High</div>
+                    <div className="h5 text-danger mb-1">
+                      {weather.high_temperature.celsius || 'N/A'}°C
+                    </div>
+                    <small className="text-muted">
+                      {weather.high_temperature.fahrenheit || 'N/A'}°F
+                    </small>
+                  </div>
+                </div>
+              </div>
+              <div className="col-6">
+                <div className="card glass-card h-100">
+                  <div className="card-body py-3">
+                    <i className="fas fa-temperature-low text-primary mb-2" style={{ fontSize: '1.5rem' }}></i>
+                    <div className="fw-bold text-primary mb-2">Low</div>
+                    <div className="h5 text-primary mb-1">
+                      {weather.low_temperature.celsius || 'N/A'}°C
+                    </div>
+                    <small className="text-muted">
+                      {weather.low_temperature.fahrenheit || 'N/A'}°F
+                    </small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr className="my-4" />
+        
+        <h5 className="mb-3">
+          <i className="fas fa-info-circle me-2"></i>
+          Additional Details
+        </h5>
+        
+        <div className="row g-3">
+          <div className="col-sm-6 col-lg-3">
+            <div className="card glass-card h-100 text-center">
+              <div className="card-body py-4">
+                <div className="feature-icon mx-auto mb-3" style={{ width: '60px', height: '60px', fontSize: '1.5rem' }}>
+                  <i className="fas fa-tint text-info"></i>
+                </div>
+                <div className="fw-bold text-primary mb-2">Humidity</div>
+                <div className="h5 mb-0 text-dark">{weather.humidity}%</div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="col-sm-6 col-lg-3">
+            <div className="card glass-card h-100 text-center">
+              <div className="card-body py-4">
+                <div className="feature-icon mx-auto mb-3" style={{ width: '60px', height: '60px', fontSize: '1.5rem' }}>
+                  <i className="fas fa-wind text-secondary"></i>
+                </div>
+                <div className="fw-bold text-primary mb-2">Wind Speed</div>
+                <div className="h5 mb-0 text-dark">{weather.wind_speed || '0'} m/s</div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="col-sm-6 col-lg-3">
+            <div className="card glass-card h-100 text-center">
+              <div className="card-body py-4">
+                <div className="feature-icon mx-auto mb-3" style={{ width: '60px', height: '60px', fontSize: '1.5rem' }}>
+                  <i className="fas fa-globe text-success"></i>
+                </div>
+                <div className="fw-bold text-primary mb-2">Coordinates</div>
+                <div className="small mb-0 text-muted">
+                  {location.coordinates.latitude?.toFixed(4) || 'N/A'}<br/>
+                  {location.coordinates.longitude?.toFixed(4) || 'N/A'}
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="col-sm-6 col-lg-3">
+            <div className="card glass-card h-100 text-center">
+              <div className="card-body py-4">
+                <div className="feature-icon mx-auto mb-3" style={{ width: '60px', height: '60px', fontSize: '1.5rem' }}>
+                  <i className="fas fa-clock text-warning"></i>
+                </div>
+                <div className="fw-bold text-primary mb-2">Last Updated</div>
+                <div className="small mb-0 text-muted">
+                  {new Date(cache.cached_at).toLocaleString()}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Recent Searches Component
+const RecentSearches = ({ searches, onSearchSelect }) => {
+  if (!searches || searches.length === 0) return null;
+
+  return (
+    <div className="card shadow-sm mb-4">
+      <div className="card-header bg-light">
+        <h5 className="mb-0">
+          <i className="fas fa-history me-2"></i>
+          Recent Searches
+        </h5>
+      </div>
+      <div className="card-body">
+        <div className="list-group list-group-flush">
+          {searches.map((forecast) => (
+            <div key={forecast.id} className="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <h6 className="mb-1">{forecast.location.address}</h6>
+                <small className="text-muted">
+                  {forecast.weather.current_temperature.celsius}°C ({forecast.weather.description}) • 
+                  <time>{new Date(forecast.cache.cached_at).toLocaleString()}</time>
+                </small>
+              </div>
+              <div>
+                <button 
+                  className="btn btn-outline-primary btn-sm"
+                  onClick={() => onSearchSelect(forecast)}
+                >
+                  <i className="fas fa-eye me-1"></i>
+                  View
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main Weather App Component
+const WeatherApp = () => {
+  const [weather, setWeather] = React.useState(null);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState(null);
+  const [query, setQuery] = React.useState('');
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [fromCache, setFromCache] = React.useState(false);
+  const [recentSearches, setRecentSearches] = React.useState([]);
+  const [config, setConfig] = React.useState(null);
+  const [success, setSuccess] = React.useState(null);
+
+  const weatherAPI = React.useMemo(() => new WeatherAPI(), []);
+
+  React.useEffect(() => {
+    loadConfiguration();
+    loadRecentSearches();
+  }, []);
+
+  const loadConfiguration = async () => {
+    try {
+      const response = await weatherAPI.getConfiguration();
+      setConfig(response.data);
+    } catch (err) {
+      console.error('Failed to load configuration:', err);
+    }
+  };
+
+  const loadRecentSearches = async () => {
+    try {
+      const response = await weatherAPI.getRecentSearches();
+      setRecentSearches(response.data);
+    } catch (err) {
+      console.error('Failed to load recent searches:', err);
+    }
+  };
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const response = await weatherAPI.searchWeather(query);
+      setWeather(response.data);
+      setFromCache(response.from_cache);
+      setSearchQuery(response.query);
+      setSuccess(`Weather data loaded successfully ${response.from_cache ? 'from cache' : 'from API'}`);
+      await loadRecentSearches(); // Refresh recent searches
+    } catch (err) {
+      console.error('Search error:', err);
+      const errorMessage = err.response?.data?.error?.message || 'Failed to fetch weather data';
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRecentSearchSelect = (forecast) => {
+    setWeather(forecast);
+    setFromCache(true);
+    setSearchQuery(forecast.location.address);
+    setQuery(forecast.location.address);
+    setSuccess('Weather data loaded from recent searches');
+  };
+
+  const clearResults = () => {
+    setWeather(null);
+    setError(null);
+    setSuccess(null);
+    setQuery('');
+    setSearchQuery('');
+  };
+
+  return (
+    <div className="container my-4">
+      {/* Navigation */}
+      <nav className="navbar navbar-expand-lg navbar-dark bg-primary rounded mb-4">
+        <div className="container">
+          <div className="navbar-brand d-flex align-items-center">
+            <i className="fas fa-cloud-sun me-2"></i>
+            <span>Weather Forecast React</span>
+          </div>
+          {weather && (
+            <button className="btn btn-outline-light btn-sm" onClick={clearResults}>
+              <i className="fas fa-arrow-left me-2"></i>
+              New Search
+            </button>
+          )}
+        </div>
+      </nav>
+
+      {/* Alert Messages */}
+      {error && <ErrorAlert error={error} onDismiss={() => setError(null)} />}
+      {success && <SuccessAlert message={success} onDismiss={() => setSuccess(null)} />}
+
+      {/* Main Content */}
+      <div className="row">
+        <div className="col-lg-8 mx-auto">
+          {!weather ? (
+            <>
+              {/* Hero Section */}
+              <div className="text-center mb-5">
+                <h1 className="display-4 text-white mb-3">
+                  <i className="fas fa-cloud-sun me-3"></i>
+                  Weather Forecast
+                </h1>
+                <p className="lead text-white-50">Get accurate weather information for any location worldwide</p>
+              </div>
+
+              {/* API Configuration Check */}
+              {config && !config.api_configured && (
+                <div className="alert alert-warning" role="alert">
+                  <i className="fas fa-exclamation-triangle me-2"></i>
+                  <strong>Configuration Required:</strong> 
+                  The weather API is not properly configured. Please set your OpenWeatherMap API key.
+                </div>
+              )}
+
+              {/* Search Form */}
+              <div className="card shadow-sm mb-4">
+                <div className="card-body">
+                  <form onSubmit={handleSearch} className="d-flex flex-column flex-md-row gap-2">
+                    <div className="flex-grow-1">
+                      <input
+                        type="text"
+                        className="form-control form-control-lg"
+                        placeholder="Enter address or zip code (e.g., '10001', 'New York, NY', 'London, UK')"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        required
+                        disabled={loading || (config && !config.api_configured)}
+                      />
+                      <div className="form-text">
+                        <i className="fas fa-info-circle me-1"></i>
+                        Supports addresses, US zip codes, UK postcodes, and Canadian postal codes
+                      </div>
+                    </div>
+                    <button 
+                      type="submit" 
+                      className="btn btn-primary btn-lg px-4"
+                      disabled={loading || (config && !config.api_configured)}
+                    >
+                      {loading ? <LoadingSpinner /> : 'Get Weather'}
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+              {/* Features Section */}
+              <div className="row g-4 mb-5">
+                <div className="col-md-4">
+                  <div className="card h-100 border-0 bg-white bg-opacity-90">
+                    <div className="card-body text-center">
+                      <div className="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style={{width: '60px', height: '60px'}}>
+                        <i className="fas fa-thermometer-half fa-lg"></i>
+                      </div>
+                      <h5>Current Temperature</h5>
+                      <p className="text-muted small">Real-time temperature data with high/low forecasts</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="col-md-4">
+                  <div className="card h-100 border-0 bg-white bg-opacity-90">
+                    <div className="card-body text-center">
+                      <div className="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style={{width: '60px', height: '60px'}}>
+                        <i className="fas fa-clock fa-lg"></i>
+                      </div>
+                      <h5>Smart Caching</h5>
+                      <p className="text-muted small">Results cached for {config?.cache_duration_minutes || 30} minutes for faster responses</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="col-md-4">
+                  <div className="card h-100 border-0 bg-white bg-opacity-90">
+                    <div className="card-body text-center">
+                      <div className="bg-info text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style={{width: '60px', height: '60px'}}>
+                        <i className="fas fa-globe fa-lg"></i>
+                      </div>
+                      <h5>Global Coverage</h5>
+                      <p className="text-muted small">Search by address or postal code from anywhere in the world</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Searches */}
+              <RecentSearches searches={recentSearches} onSearchSelect={handleRecentSearchSelect} />
+
+              {/* Example Searches */}
+              {config?.api_configured && (
+                <div className="mt-5 text-center">
+                  <h5 className="text-white mb-3">Try these examples:</h5>
+                  <div className="d-flex flex-wrap justify-content-center gap-2">
+                    {['10001', '90210', 'London, UK', 'Tokyo, Japan'].map((example) => (
+                      <button 
+                        key={example}
+                        className="btn btn-outline-light btn-sm"
+                        onClick={() => setQuery(example)}
+                      >
+                        {example}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Weather Display */}
+              <WeatherDisplay 
+                weatherData={weather} 
+                query={searchQuery}
+                fromCache={fromCache}
+              />
+              
+              {/* Refresh Button */}
+              <div className="text-center">
+                <button 
+                  className="btn btn-outline-light"
+                  onClick={() => handleSearch({ preventDefault: () => {} })}
+                  disabled={loading}
+                >
+                  {loading ? <LoadingSpinner /> : 'Refresh Weather Data'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <footer className="bg-white bg-opacity-90 rounded py-4 mt-5">
+        <div className="container text-center">
+          <small className="text-muted">
+            Weather data provided by 
+            <a href="https://openweathermap.org/" target="_blank" className="text-decoration-none"> OpenWeatherMap</a>
+            | Geocoding by 
+            <a href="https://nominatim.org/" target="_blank" className="text-decoration-none"> Nominatim</a>
+            | Built with React & Rails
+          </small>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+// Render the app
+ReactDOM.render(<WeatherApp />, document.getElementById('react-root'));
