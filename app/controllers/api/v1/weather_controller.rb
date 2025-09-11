@@ -65,7 +65,7 @@ class Api::V1::WeatherController < ApplicationController
 
     render json: {
       success: true,
-      data: forecasts.map { |forecast| weather_response_data(forecast) }
+      data: forecasts.map { |forecast| format_weather_response(forecast) }
     }
   end
 

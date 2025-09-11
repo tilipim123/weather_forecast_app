@@ -76,9 +76,10 @@ RSpec.describe 'Weather API', type: :request do
 
         before do
           ENV['OPENWEATHER_API_KEY'] = 'test_key'
+          forecast = create(:weather_forecast)
           allow_any_instance_of(WeatherService).to receive(:fetch_weather_by_query)
             .and_return({
-              forecast: build(:weather_forecast),
+              forecast: forecast,
               from_cache: false
             })
         end
@@ -112,9 +113,10 @@ RSpec.describe 'Weather API', type: :request do
 
         before do
           ENV['OPENWEATHER_API_KEY'] = 'test_key'
+          forecast = create(:weather_forecast)
           allow_any_instance_of(WeatherService).to receive(:fetch_weather_by_zipcode)
             .and_return({
-              forecast: build(:weather_forecast),
+              forecast: forecast,
               from_cache: false
             })
         end
