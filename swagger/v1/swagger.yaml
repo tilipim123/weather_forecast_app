@@ -1,0 +1,133 @@
+---
+openapi: 3.0.1
+info:
+  title: API V1
+  version: v1
+paths:
+  "/api/v1/weather/search":
+    post:
+      summary: Search weather by ZIP code or address
+      tags:
+      - Weather
+      parameters: []
+      responses:
+        '200':
+          description: Weather data found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      location:
+                        type: object
+                        properties:
+                          address:
+                            type: string
+                          zipcode:
+                            type: string
+                          country_code:
+                            type: string
+                          coordinates:
+                            type: object
+                            properties:
+                              latitude:
+                                type: number
+                              longitude:
+                                type: number
+                      weather:
+                        type: object
+                        properties:
+                          current_temperature:
+                            type: object
+                            properties:
+                              celsius:
+                                type: number
+                              fahrenheit:
+                                type: number
+                          condition:
+                            type: string
+                          description:
+                            type: string
+                          humidity:
+                            type: integer
+                          wind_speed:
+                            type: number
+                      cache:
+                        type: object
+                        properties:
+                          cached_at:
+                            type: string
+                            format: datetime
+                          is_expired:
+                            type: boolean
+                  from_cache:
+                    type: boolean
+                  query:
+                    type: string
+        '404':
+          description: Location not found
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                search:
+                  type: object
+                  properties:
+                    query:
+                      type: string
+                      example: '10001'
+                  required:
+                  - query
+              required:
+              - search
+  "/api/v1/weather/zipcode/{zipcode}":
+    get:
+      summary: Get weather by ZIP code
+      tags:
+      - Weather
+      parameters:
+      - name: zipcode
+        in: path
+        example: '10001'
+        required: true
+        schema:
+          type: string
+      - name: country_code
+        in: query
+        required: false
+        example: US
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Weather data found
+  "/api/v1/weather/recent":
+    get:
+      summary: Get recent weather searches
+      tags:
+      - Weather
+      responses:
+        '200':
+          description: Recent searches
+  "/api/v1/weather/configuration":
+    get:
+      summary: Get API configuration
+      tags:
+      - Weather
+      responses:
+        '200':
+          description: Configuration data
+servers:
+- url: https://{defaultHost}
+  variables:
+    defaultHost:
+      default: www.example.com

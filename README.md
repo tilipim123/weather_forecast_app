@@ -64,93 +64,43 @@ rails server
 
 ### Step 4: Visit the Application
 
-Open http://localhost:3000 in your browser.
+- **Web Interface:** http://localhost:3000
+- **API Documentation (Swagger):** http://localhost:3000/api-docs
 
 ## 📚 API Documentation
 
-### Base URL
-```
-http://localhost:3000/api/v1
-```
+### 🌟 Interactive Swagger UI
 
-### Endpoints
+**📖 Complete API Documentation:** [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
 
-#### Search by Query
-```http
-POST /api/v1/weather/search
-Content-Type: application/json
+The Swagger UI provides:
+- ✨ **Interactive Testing** - Test all endpoints directly from browser
+- 📋 **Complete Schemas** - Detailed request/response documentation
+- 💡 **Live Examples** - Real examples for every endpoint
+- 🔧 **Try It Out** - Execute API calls with custom parameters
 
-{
-  "search": {
-    "query": "10001"
-  }
-}
-```
+### Quick Reference
 
-#### Get by ZIP Code
-```http
-GET /api/v1/weather/zipcode/10001?country_code=US
-```
+**Base URL:** `http://localhost:3000/api/v1`
 
-#### Get by Address
-```http
-POST /api/v1/weather/by_address
-Content-Type: application/json
+**Endpoints:**
+- `POST /api/v1/weather/search` - Search by ZIP code or address
+- `GET /api/v1/weather/zipcode/{zipcode}` - Direct ZIP lookup
+- `GET /api/v1/weather/recent` - Recent searches
+- `GET /api/v1/weather/configuration` - API status
 
-{
-  "search": {
-    "address": "New York, NY"
-  }
-}
-```
-
-#### Recent Searches
-```http
-GET /api/v1/weather/recent
-```
-
-### Response Format
-
+### Example Response
 ```json
 {
   "success": true,
   "data": {
-    "id": 1,
-    "location": {
-      "address": "New York, NY, USA",
-      "zipcode": "10001",
-      "country_code": "US",
-      "coordinates": {
-        "latitude": 40.7589,
-        "longitude": -73.9851
-      }
-    },
-    "weather": {
-      "current_temperature": {
-        "celsius": 22.5,
-        "fahrenheit": 72.5
-      },
-      "high_temperature": {
-        "celsius": 28.0,
-        "fahrenheit": 82.4
-      },
-      "low_temperature": {
-        "celsius": 18.0,
-        "fahrenheit": 64.4
-      },
-      "condition": "Clear",
-      "description": "clear sky",
-      "humidity": 60,
-      "wind_speed": 2.5
-    },
-    "cache": {
-      "from_cache": true,
-      "cached_at": "2023-09-11T10:30:00Z",
-      "cache_expires_at": "2023-09-11T11:00:00Z"
+    "location": { "address": "New York, NY", "zipcode": "10001" },
+    "weather": { 
+      "current_temperature": { "celsius": 22.5, "fahrenheit": 72.5 },
+      "condition": "Clear", "description": "clear sky" 
     }
   },
-  "from_cache": true,
-  "query": "10001"
+  "from_cache": false
 }
 ```
 

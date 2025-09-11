@@ -56,13 +56,16 @@ group :development, :test do
   # RSpec for testing
   gem "rspec-rails"
   gem "factory_bot_rails"
-  
+
   # VCR for API testing
   gem "vcr"
   gem "webmock"
-  
+
   # Code coverage
   gem "simplecov", require: false
+
+  # API documentation
+  gem "rswag"
 end
 
 group :development do
@@ -77,7 +80,7 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
-  
+
   # Additional testing gems
   gem "shoulda-matchers"
   gem "database_cleaner-active_record"
