@@ -7,6 +7,8 @@ A Ruby on Rails application that provides weather forecasts for any ZIP code or 
 ![Tests](https://img.shields.io/badge/tests-passing-green.svg)
 ![Coverage](https://img.shields.io/badge/coverage-90%25-green.svg)
 
+<img width="2558" height="722" alt="image" src="https://github.com/user-attachments/assets/3de57b5e-f6ba-4505-8d27-3be7b380c247" />
+
 ## ✨ Features
 
 - **Global Coverage**: Get weather data for any ZIP code or address worldwide
