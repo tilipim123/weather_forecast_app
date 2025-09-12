@@ -29,10 +29,10 @@ RSpec.describe 'Weather API', type: :request do
 
   before do
     ENV['OPENWEATHER_API_KEY'] = 'test_api_key_for_swagger'
-    
+
     stub_request(:get, /api\.openweathermap\.org/)
       .to_return(status: 200, body: openweather_response.to_json, headers: { 'Content-Type' => 'application/json' })
-    
+
     stub_request(:get, /nominatim\.openstreetmap\.org/)
       .to_return(status: 200, body: nominatim_response.to_json, headers: { 'Content-Type' => 'application/json' })
   end
@@ -40,7 +40,7 @@ RSpec.describe 'Weather API', type: :request do
   path '/api/v1/weather/search' do
     post 'Search weather by ZIP code or address' do
       tags 'Weather'
-      description 'Search for weather data using ZIP code or full address. Supports global locations.'
+      description
       consumes 'application/json'
       produces 'application/json'
 
@@ -50,8 +50,8 @@ RSpec.describe 'Weather API', type: :request do
           search: {
             type: :object,
             properties: {
-              query: { 
-                type: :string, 
+              query: {
+                type: :string,
                 example: '10001',
                 description: 'ZIP code or address (e.g., "10001", "New York, NY", "London, UK")'
               }
@@ -188,9 +188,8 @@ RSpec.describe 'Weather API', type: :request do
   path '/api/v1/weather/zipcode/{zipcode}' do
     get 'Get weather by ZIP code' do
       tags 'Weather'
-      description 'Get weather data for a specific ZIP code with optional country code'
       produces 'application/json'
-      
+
       parameter name: :zipcode, in: :path, type: :string, example: '10001', description: 'ZIP code'
       parameter name: :country_code, in: :query, type: :string, required: false, example: 'US', description: 'Country code (default: US)'
 
@@ -210,7 +209,6 @@ RSpec.describe 'Weather API', type: :request do
   path '/api/v1/weather/recent' do
     get 'Get recent weather searches' do
       tags 'Weather'
-      description 'Retrieve the most recent weather searches from cache'
       produces 'application/json'
 
       response '200', 'Recent searches retrieved' do
@@ -243,7 +241,6 @@ RSpec.describe 'Weather API', type: :request do
   path '/api/v1/weather/configuration' do
     get 'Get API configuration status' do
       tags 'Weather'
-      description 'Check if the weather API is properly configured and ready to use'
       produces 'application/json'
 
       response '200', 'Configuration status' do
