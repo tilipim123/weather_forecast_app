@@ -5,7 +5,7 @@ RSpec.describe 'Weather API', type: :request do
   let(:openweather_response) do
     {
       'coord' => { 'lon' => -73.9967, 'lat' => 40.7484 },
-      'weather' => [{ 'id' => 800, 'main' => 'Clear', 'description' => 'clear sky' }],
+      'weather' => [ { 'id' => 800, 'main' => 'Clear', 'description' => 'clear sky' } ],
       'main' => { 'temp' => 22.5, 'temp_min' => 18.0, 'temp_max' => 28.0, 'humidity' => 60 },
       'wind' => { 'speed' => 2.5 },
       'name' => 'New York'
@@ -13,7 +13,7 @@ RSpec.describe 'Weather API', type: :request do
   end
 
   let(:nominatim_response) do
-    [{
+    [ {
       'lat' => '40.7127281',
       'lon' => '-74.0060152',
       'display_name' => 'New York, New York, United States',
@@ -24,7 +24,7 @@ RSpec.describe 'Weather API', type: :request do
         'country_code' => 'us',
         'postcode' => '10001'
       }
-    }]
+    } ]
   end
 
   before do
