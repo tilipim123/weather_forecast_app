@@ -9,55 +9,28 @@ class Api::V1::WeatherController < ApplicationController
   def search
     query = search_params[:query]
     result = weather_service.fetch_weather_by_query(query)
-
-    render json: {
-      success: true,
-      data: format_weather_response(result[:forecast]),
-      from_cache: result[:from_cache],
-      query: query
-    }
+    render_weather_response(result, query)
   end
 
   def by_zipcode
     zipcode = params[:zipcode]
     country_code = params[:country_code] || "US"
-
     result = weather_service.fetch_weather_by_zipcode(zipcode, country_code)
-
-    render json: {
-      success: true,
-      data: format_weather_response(result[:forecast]),
-      from_cache: result[:from_cache],
-      query: "#{zipcode}, #{country_code}"
-    }
+    render_weather_response(result, "#{zipcode}, #{country_code}")
   end
 
   def by_coordinates
     latitude = coordinate_params[:latitude].to_f
     longitude = coordinate_params[:longitude].to_f
     address = params[:address]
-
     result = weather_service.fetch_weather_by_coordinates(latitude, longitude, address: address)
-
-    render json: {
-      success: true,
-      data: format_weather_response(result[:forecast]),
-      from_cache: result[:from_cache],
-      query: address || "#{latitude}, #{longitude}"
-    }
+    render_weather_response(result, address || "#{latitude}, #{longitude}")
   end
 
   def by_address
     address = address_params[:address]
-
     result = weather_service.fetch_weather_by_address(address)
-
-    render json: {
-      success: true,
-      data: weather_response_data(result[:forecast]),
-      from_cache: result[:from_cache],
-      query: address
-    }
+    render_weather_response(result, address)
   end
 
   def recent
@@ -86,40 +59,59 @@ class Api::V1::WeatherController < ApplicationController
     @weather_service ||= WeatherService.new
   end
 
+  def render_weather_response(result, query)
+    render json: {
+      success: true,
+      data: format_weather_response(result[:forecast]),
+      from_cache: result[:from_cache],
+      query: query
+    }
+  end
+
   def format_weather_response(forecast)
     {
       id: forecast.id,
-      location: {
-        address: forecast.formatted_address,
-        zipcode: forecast.zipcode,
-        country_code: forecast.country_code,
-        coordinates: {
-          latitude: forecast.latitude&.to_f,
-          longitude: forecast.longitude&.to_f
-        }
-      },
-      weather: {
-        current_temperature: {
-          celsius: forecast.current_temp&.to_f,
-          fahrenheit: forecast.temperature_fahrenheit&.to_f&.round(1)
-        },
-        high_temperature: {
-          celsius: forecast.high_temp&.to_f,
-          fahrenheit: forecast.high_temp_fahrenheit&.to_f&.round(1)
-        },
-        low_temperature: {
-          celsius: forecast.low_temp&.to_f,
-          fahrenheit: forecast.low_temp_fahrenheit&.to_f&.round(1)
-        },
-        condition: forecast.condition,
-        description: forecast.description,
-        humidity: forecast.humidity,
-        wind_speed: forecast.wind_speed&.to_f
-      },
-      cache: {
-        cached_at: forecast.cached_at,
-        is_expired: forecast.cache_expired?
+      location: format_location_data(forecast),
+      weather: format_weather_data(forecast),
+      cache: format_cache_data(forecast)
+    }
+  end
+
+  def format_location_data(forecast)
+    {
+      address: forecast.formatted_address,
+      zipcode: forecast.zipcode,
+      country_code: forecast.country_code,
+      coordinates: {
+        latitude: forecast.latitude&.to_f,
+        longitude: forecast.longitude&.to_f
       }
+    }
+  end
+
+  def format_weather_data(forecast)
+    {
+      current_temperature: format_temperature(forecast.current_temp, forecast.temperature_fahrenheit),
+      high_temperature: format_temperature(forecast.high_temp, forecast.high_temp_fahrenheit),
+      low_temperature: format_temperature(forecast.low_temp, forecast.low_temp_fahrenheit),
+      condition: forecast.condition,
+      description: forecast.description,
+      humidity: forecast.humidity,
+      wind_speed: forecast.wind_speed&.to_f
+    }
+  end
+
+  def format_temperature(celsius, fahrenheit)
+    {
+      celsius: celsius&.to_f,
+      fahrenheit: fahrenheit&.to_f&.round(1)
+    }
+  end
+
+  def format_cache_data(forecast)
+    {
+      cached_at: forecast.cached_at,
+      is_expired: forecast.cache_expired?
     }
   end
 

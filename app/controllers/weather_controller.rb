@@ -8,103 +8,60 @@ class WeatherController < ApplicationController
 
   def show
     query = params[:query]&.strip
+    return redirect_with_error("Please enter a valid address or zip code") if query.blank?
 
-    if query.blank?
-      flash[:error] = "Please enter a valid address or zip code"
-      redirect_to root_path and return
-    end
-
-    begin
-      result = determine_query_type_and_fetch(query)
-
-      @weather_forecast = result[:forecast]
-      @from_cache = result[:from_cache]
-      @query = query
-
-      if @weather_forecast
-        render :show
-      else
-        flash[:error] = "Weather data not found for the provided location"
-        redirect_to root_path
-      end
-    rescue WeatherService::WeatherServiceError => e
-      Rails.logger.error "Weather API error: #{e.message}"
-      flash[:error] = handle_api_error(e)
-      redirect_to root_path
-    rescue StandardError => e
-      Rails.logger.error "Unexpected error: #{e.message}"
-      flash[:error] = "An unexpected error occurred. Please try again."
-      redirect_to root_path
-    end
+    fetch_and_render_weather { weather_service.fetch_weather_by_query(query) }
+    @query = query
   end
 
   def show_by_zipcode
     zipcode = params[:zipcode]
     country_code = params[:country_code] || "US"
+    return redirect_with_error("Please provide a valid zip code") if zipcode.blank?
 
-    if zipcode.blank?
-      flash[:error] = "Please provide a valid zip code"
-      redirect_to root_path and return
-    end
-
-    begin
-      weather_service = WeatherService.new
-      result = weather_service.fetch_weather_by_zipcode(zipcode, country_code)
-
-      @weather_forecast = result[:forecast]
-      @from_cache = result[:from_cache]
-      @query = "#{zipcode}, #{country_code}"
-
-      render :show
-    rescue WeatherService::WeatherServiceError => e
-      Rails.logger.error "Weather API error: #{e.message}"
-      flash[:error] = handle_api_error(e)
-      redirect_to root_path
-    rescue StandardError => e
-      Rails.logger.error "Unexpected error: #{e.message}"
-      flash[:error] = "An unexpected error occurred. Please try again."
-      redirect_to root_path
-    end
+    fetch_and_render_weather { weather_service.fetch_weather_by_zipcode(zipcode, country_code) }
+    @query = "#{zipcode}, #{country_code}"
   end
 
   def show_by_address
     address = params[:address]&.strip
+    return redirect_with_error("Please provide a valid address") if address.blank?
 
-    if address.blank?
-      flash[:error] = "Please provide a valid address"
-      redirect_to root_path and return
-    end
-
-    begin
-      weather_service = WeatherService.new
-      result = weather_service.fetch_weather_by_address(address)
-
-      @weather_forecast = result[:forecast]
-      @from_cache = result[:from_cache]
-      @query = address
-
-      render :show
-    rescue WeatherService::LocationNotFoundError => e
-      flash[:error] = "Location not found: #{address}. Please try a more specific address."
-      redirect_to root_path
-    rescue WeatherService::WeatherServiceError => e
-      Rails.logger.error "Weather API error: #{e.message}"
-      flash[:error] = handle_api_error(e)
-      redirect_to root_path
-    rescue StandardError => e
-      Rails.logger.error "Unexpected error: #{e.message}"
-      flash[:error] = "An unexpected error occurred. Please try again."
-      redirect_to root_path
-    end
+    fetch_and_render_weather { weather_service.fetch_weather_by_address(address) }
+    @query = address
+  rescue WeatherService::LocationNotFoundError => e
+    redirect_with_error("Location not found: #{address}. Please try a more specific address.")
   end
 
   private
 
-  def determine_query_type_and_fetch(query)
-    weather_service = WeatherService.new
-    weather_service.fetch_weather_by_query(query)
+  def weather_service
+    @weather_service ||= WeatherService.new
   end
 
+  def fetch_and_render_weather
+    result = yield
+
+    @weather_forecast = result[:forecast]
+    @from_cache = result[:from_cache]
+
+    if @weather_forecast
+      render :show
+    else
+      redirect_with_error("Weather data not found for the provided location")
+    end
+  rescue WeatherService::WeatherServiceError => e
+    Rails.logger.error "Weather API error: #{e.message}"
+    redirect_with_error(handle_api_error(e))
+  rescue StandardError => e
+    Rails.logger.error "Unexpected error: #{e.message}"
+    redirect_with_error("An unexpected error occurred. Please try again.")
+  end
+
+  def redirect_with_error(message)
+    flash[:error] = message
+    redirect_to root_path
+  end
 
   def handle_api_error(error)
     case error
