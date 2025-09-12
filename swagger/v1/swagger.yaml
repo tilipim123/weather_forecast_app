@@ -9,10 +9,142 @@ paths:
       summary: Search weather by ZIP code or address
       tags:
       - Weather
+      description: Search for weather data using ZIP code or full address. Supports
+        global locations.
       parameters: []
       responses:
         '200':
           description: Weather data retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      location:
+                        type: object
+                        properties:
+                          address:
+                            type: string
+                            example: New York, NY, USA
+                          zipcode:
+                            type: string
+                            example: '10001'
+                          country_code:
+                            type: string
+                            example: US
+                          coordinates:
+                            type: object
+                            properties:
+                              latitude:
+                                type: number
+                                example: 40.7589
+                              longitude:
+                                type: number
+                                example: -73.9851
+                      weather:
+                        type: object
+                        properties:
+                          current_temperature:
+                            type: object
+                            properties:
+                              celsius:
+                                type: number
+                                example: 22.5
+                              fahrenheit:
+                                type: number
+                                example: 72.5
+                          high_temperature:
+                            type: object
+                            properties:
+                              celsius:
+                                type: number
+                                example: 28.0
+                              fahrenheit:
+                                type: number
+                                example: 82.4
+                          low_temperature:
+                            type: object
+                            properties:
+                              celsius:
+                                type: number
+                                example: 18.0
+                              fahrenheit:
+                                type: number
+                                example: 64.4
+                          condition:
+                            type: string
+                            example: Clear
+                          description:
+                            type: string
+                            example: clear sky
+                          humidity:
+                            type: integer
+                            example: 60
+                          wind_speed:
+                            type: number
+                            example: 2.5
+                      cache:
+                        type: object
+                        properties:
+                          cached_at:
+                            type: string
+                            format: datetime
+                          is_expired:
+                            type: boolean
+                            example: false
+                  from_cache:
+                    type: boolean
+                    example: false
+                  query:
+                    type: string
+                    example: '10001'
+        '502':
+          description: External API error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        example: WEATHER_API_ERROR
+                      message:
+                        type: string
+                        example: Failed to fetch weather data
+        '503':
+          description: API not configured
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        example: API_NOT_CONFIGURED
+                      message:
+                        type: string
+                        example: Weather API is not properly configured
       requestBody:
         content:
           application/json:
@@ -25,22 +157,101 @@ paths:
                     query:
                       type: string
                       example: '10001'
+                      description: ZIP code or address (e.g., "10001", "New York,
+                        NY", "London, UK")
+                  required:
+                  - query
+              required:
+              - search
+  "/api/v1/weather/zipcode/{zipcode}":
+    get:
+      summary: Get weather by ZIP code
+      tags:
+      - Weather
+      description: Get weather data for a specific ZIP code with optional country
+        code
+      parameters:
+      - name: zipcode
+        in: path
+        example: '10001'
+        description: ZIP code
+        required: true
+        schema:
+          type: string
+      - name: country_code
+        in: query
+        required: false
+        example: US
+        description: 'Country code (default: US)'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Weather data found
   "/api/v1/weather/recent":
     get:
       summary: Get recent weather searches
       tags:
       - Weather
+      description: Retrieve the most recent weather searches from cache
       responses:
         '200':
           description: Recent searches retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        location:
+                          type: object
+                        weather:
+                          type: object
+                        cache:
+                          type: object
   "/api/v1/weather/configuration":
     get:
       summary: Get API configuration status
       tags:
       - Weather
+      description: Check if the weather API is properly configured and ready to use
       responses:
         '200':
           description: Configuration status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      api_configured:
+                        type: boolean
+                        example: true
+                      cache_duration_minutes:
+                        type: integer
+                        example: 30
+                      supported_formats:
+                        type: array
+                        items:
+                          type: string
+                        example:
+                        - zipcode
+                        - address
+                        - coordinates
 servers:
 - url: https://{defaultHost}
   variables:

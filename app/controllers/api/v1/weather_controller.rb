@@ -94,27 +94,27 @@ class Api::V1::WeatherController < ApplicationController
         zipcode: forecast.zipcode,
         country_code: forecast.country_code,
         coordinates: {
-          latitude: forecast.latitude,
-          longitude: forecast.longitude
+          latitude: forecast.latitude&.to_f,
+          longitude: forecast.longitude&.to_f
         }
       },
       weather: {
         current_temperature: {
-          celsius: forecast.current_temp,
-          fahrenheit: forecast.temperature_fahrenheit.round(1)
+          celsius: forecast.current_temp&.to_f,
+          fahrenheit: forecast.temperature_fahrenheit&.round(1)
         },
         high_temperature: {
-          celsius: forecast.high_temp,
+          celsius: forecast.high_temp&.to_f,
           fahrenheit: forecast.high_temp_fahrenheit&.round(1)
         },
         low_temperature: {
-          celsius: forecast.low_temp,
+          celsius: forecast.low_temp&.to_f,
           fahrenheit: forecast.low_temp_fahrenheit&.round(1)
         },
         condition: forecast.condition,
         description: forecast.description,
         humidity: forecast.humidity,
-        wind_speed: forecast.wind_speed
+        wind_speed: forecast.wind_speed&.to_f
       },
       cache: {
         cached_at: forecast.cached_at,
