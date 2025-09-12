@@ -101,15 +101,15 @@ class Api::V1::WeatherController < ApplicationController
       weather: {
         current_temperature: {
           celsius: forecast.current_temp&.to_f,
-          fahrenheit: forecast.temperature_fahrenheit&.round(1)
+          fahrenheit: forecast.temperature_fahrenheit&.to_f&.round(1)
         },
         high_temperature: {
           celsius: forecast.high_temp&.to_f,
-          fahrenheit: forecast.high_temp_fahrenheit&.round(1)
+          fahrenheit: forecast.high_temp_fahrenheit&.to_f&.round(1)
         },
         low_temperature: {
           celsius: forecast.low_temp&.to_f,
-          fahrenheit: forecast.low_temp_fahrenheit&.round(1)
+          fahrenheit: forecast.low_temp_fahrenheit&.to_f&.round(1)
         },
         condition: forecast.condition,
         description: forecast.description,
